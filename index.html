@@ -134,6 +134,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       <input name="parziale" inputmode="numeric" autocomplete="off"></label>
   </div>
   <div id="benzExtra">
+    <label class="check"><input type="checkbox" name="full"> Ho fatto il pieno (fino allo scatto della pistola)</label>
     <label class="check"><input type="checkbox" name="missed"> Ci sono rifornimenti di benzina non registrati prima di questo</label>
   </div>
   <div class="preview" id="preview"></div>
@@ -158,7 +159,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
 <div class="toast" id="toast"></div>
 
-<script src="logic.js?v=5"></script>
+<script src="logic.js?v=6"></script>
 <script>
 'use strict';
 const KEY = 'consumiGpl.v1';
@@ -201,8 +202,11 @@ function render() {
 
   $('#cardBenz').innerHTML = `
     <h2>Benzina</h2>
-    <div class="big">${b.media ? nf(b.media) : '—'} <small>km/l</small></div>
-    <div class="hint">${b.media ? 'media sui km a benzina' : b.nRifornimenti < 2 ? 'servono 2 rifornimenti' : 'servono più km a benzina'}</div>
+    <div class="big">${b.mediaMostrata ? nf(b.mediaMostrata) : '—'} <small>km/l</small></div>
+    <div class="hint">${b.precisa ? 'misurata tra due pieni'
+      : b.media ? 'stima · per il dato preciso fai 2 pieni'
+      : b.pienoAttivo ? 'misura in corso fino al prossimo pieno' : 'fai il pieno per iniziare la misura'}</div>
+    ${b.pienoAttivo ? `<div class="kv">Dal pieno <b>${ni(b.pienoAttivo.km)} km · ${nf(b.pienoAttivo.litri, 1)} l</b></div>` : ''}
     <div class="kv">A benzina <b>${ni(b.kmDaUltimo)} km</b></div>
     <div class="hint" style="margin-top:0">${b.daAzzeramento ? "dall'azzeramento" : "dall'ultimo rifornimento"}${b.litriStimatiDaUltimo ? ` · ≈ ${nf(b.litriStimatiDaUltimo, 1)} l usati` : ''}</div>
     <div class="kv">Mese <b>${nf(b.spesaMese)} €</b></div>
@@ -231,8 +235,10 @@ function rowHtml(r) {
     if (r.kmBenz > 0) sub += `<span class="tag">+${ni(r.kmBenz)} km benz.</span>`;
     if (r.kmBenzStorici > 0) sub += `<span class="tag">${ni(r.kmBenzStorici)} km benz. storici</span>`;
   } else if (r.type === 'benzina') {
-    right = r.mediaBenz ? `<div class="main">${nf(r.mediaBenz)}</div><div class="sub">km/l media</div>`
+    right = r.mediaPieno ? `<div class="main">${nf(r.mediaPieno)}</div><div class="sub">km/l tra pieni</div>`
+      : r.mediaBenz ? `<div class="main">${nf(r.mediaBenz)}</div><div class="sub">km/l stima</div>`
       : `<div class="sub">${r.kmBenzPrima != null ? ni(r.kmBenzPrima) + ' km benz.' : 'inizio'}</div>`;
+    if (r.full) sub += `<span class="tag">pieno</span>`;
     if (r.missed) sub += `<span class="tag">nuovo punto di partenza</span>`;
   } else if (r.type === 'reset') {
     sub = r.kmBenzScartati ? `${ni(r.kmBenzScartati)} km a benzina non conteggiati` : 'conteggio benzina ripartito da zero';
@@ -288,7 +294,7 @@ function openForm(type, rec) {
   $('#delBtn').hidden = !rec;
   const f = form.elements;
   if (rec) {
-    f.date.value = rec.date; f.km.value = rec.km; f.missed.checked = !!rec.missed;
+    f.date.value = rec.date; f.km.value = rec.km; f.missed.checked = !!rec.missed; f.full.checked = !!rec.full;
     f.price.value = String(Logic.round(rec.price, 3)).replace('.', ',');
     f.total.value = String(Logic.round(rec.total, 2)).replace('.', ',');
     if (isGpl && rec.kmBenz > 0) {
@@ -350,6 +356,16 @@ function update() {
   } else if (formType === 'benzina') {
     const R = Logic.compute(records);
     if (!editing) lines.push(`<div class="kv">Km a benzina dall'ultimo rifornimento <b>${ni(R.benz.kmDaUltimo)} km</b></div>`);
+    const pa = R.benz.pienoAttivo, f = form.elements;
+    if (!editing && f.full.checked) {
+      if (pa && !f.missed.checked && d.liters) {
+        const litri = pa.litri + d.liters;
+        lines.push(`<div class="kv">Dal pieno precedente <b>${ni(pa.km)} km · ${nf(litri)} l</b></div>`);
+        lines.push(pa.km >= R.benz.minKmPieno
+          ? `<div class="kv">Consumo benzina <b>${nf(pa.km / litri)} km/l</b></div>`
+          : `<div class="hint">Meno di ${R.benz.minKmPieno} km a benzina: il consumo non viene calcolato.</div>`);
+      } else lines.push(`<div class="hint">Questo pieno è il punto di partenza: il consumo preciso arriva al prossimo pieno.</div>`);
+    }
   }
   $('#preview').innerHTML = lines.join('');
   $('#err').textContent = '';
@@ -372,6 +388,7 @@ form.addEventListener('submit', e => {
     price: d.price, total: d.total, liters: d.liters,
     kmBenz: formType === 'gpl' ? Math.max(0, d.kmBenz) : 0, kmBenzStorici: d.kmBenzStorici,
     missed: formType === 'benzina' && form.elements.missed.checked,
+    full: formType === 'benzina' && form.elements.full.checked,
   };
   if (editing) records = records.map(r => r.id === editing.id ? rec : r); else records.push(rec);
   save(); dlg.close(); render();

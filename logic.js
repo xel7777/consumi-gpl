@@ -1,10 +1,11 @@
 /* Logica di calcolo GPL / Benzina — nessuna dipendenza dall'interfaccia.
-   Record: { id, date:'YYYY-MM-DDTHH:mm', type:'gpl'|'benzina'|'storico'|'reset', missed?,
+   Record: { id, date:'YYYY-MM-DDTHH:mm', type:'gpl'|'benzina'|'storico'|'reset', missed?, full?,
              km, price, total, liters, kmBenz, kmBenzStorici } */
 (function (root) {
   'use strict';
 
   const MIN_KM_MEDIA_BENZ = 300; // sotto questa soglia la media benzina non è affidabile
+  const MIN_KM_PIENO = 100;      // tra due pieni: sotto i 100 km lo scatto della pistola pesa troppo
 
   const round = (n, d = 2) => (n == null || !isFinite(n)) ? null : Math.round(n * 10 ** d) / 10 ** d;
 
@@ -54,6 +55,27 @@
       p.mediaBenz = cumKm >= MIN_KM_MEDIA_BENZ && cumLiters > 0 ? cumKm / cumLiters : null;
       mediaBenz = p.mediaBenz;
     });
+
+    // Metodo del pieno (preciso): tra due pieni, i litri messi dopo il primo pieno (incluso il secondo)
+    // sono esattamente la benzina consumata nei km a benzina fatti tra i due pieni.
+    let pieno = null, litriDalPieno = 0, kmPienoTot = 0, litriPienoTot = 0;
+    for (const p of petrolEv) {
+      if (p.type === 'reset' || p.missed) { pieno = null; litriDalPieno = 0; } // catena interrotta
+      if (p.type === 'reset') continue;
+      if (pieno) litriDalPieno += p.liters;
+      if (!p.full) continue;
+      if (pieno) {
+        const km = kmBenzBetween(pieno.date, p.date);
+        p.kmDalPieno = km; p.litriDalPieno = litriDalPieno;
+        if (km >= MIN_KM_PIENO && litriDalPieno > 0) {
+          p.mediaPieno = km / litriDalPieno;
+          kmPienoTot += km; litriPienoTot += litriDalPieno;
+        }
+      }
+      pieno = p; litriDalPieno = 0; // nuovo punto di partenza
+    }
+    const mediaPrecisa = litriPienoTot > 0 ? kmPienoTot / litriPienoTot : null;
+    const pienoAttivo = pieno ? { date: pieno.date, km: kmBenzBetween(pieno.date, null), litri: litriDalPieno } : null;
     const lastEv = petrolEv[petrolEv.length - 1];
     const lastP = petrol[petrol.length - 1];
     // litri di benzina stimati per ogni tratto GPL con km a benzina
@@ -84,9 +106,13 @@
       benz: {
         media: mediaBenz,
         kmDaUltimo: kmBenzDaUltimo,
-        litriStimatiDaUltimo: mediaBenz ? kmBenzDaUltimo / mediaBenz : null,
+        litriStimatiDaUltimo: (mediaPrecisa ?? mediaBenz) ? kmBenzDaUltimo / (mediaPrecisa ?? mediaBenz) : null,
         ultimoRec: lastP || null,
         daAzzeramento: !!lastEv && lastEv.type === 'reset',
+        mediaPrecisa, pienoAttivo, minKmPieno: MIN_KM_PIENO,
+        // valore principale: preciso se disponibile, altrimenti la stima
+        mediaMostrata: mediaPrecisa ?? mediaBenz,
+        precisa: mediaPrecisa != null,
         nRifornimenti: petrol.length,
         kmTot: gplRows.reduce((s, g) => s + (g.kmBenz || 0), 0),
         kmStorici: gplRows.reduce((s, g) => s + (g.kmBenzStorici || 0), 0),
