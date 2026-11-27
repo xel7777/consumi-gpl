@@ -1,5 +1,5 @@
 // Cache per l'uso offline. Aumentare VERSION a ogni aggiornamento dei file.
-const VERSION = 'consumi-gpl-v4';
+const VERSION = 'consumi-gpl-v5';
 const FILES = ['./', 'index.html', 'logic.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   // cache:'reload' = scarica sempre dal server, mai copie vecchie del browser

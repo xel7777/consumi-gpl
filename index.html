@@ -83,6 +83,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .toast.show{opacity:1}
 .link{background:none;border:0;padding:8px 0 0;color:var(--benz);font-weight:600;font-size:.85rem;cursor:pointer;text-decoration:underline}
 .dot.reset{background:transparent;border:2px solid var(--benz)}
+.banner{background:var(--gpl-soft);border:1px solid var(--gpl);border-radius:var(--radius);padding:12px 14px;
+  margin-bottom:12px;font-size:.92rem}
+.bkbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.bkbtns .btn{padding:10px;font-size:.95rem}
 .foot{font-size:.78rem;color:var(--muted);margin-top:14px;text-align:center}
 </style>
 </head>
@@ -92,6 +96,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <h1>Consumi GPL</h1>
     <button class="iconbtn" id="menuBtn" aria-label="Menu">⋮</button>
   </header>
+
+  <section class="banner" id="bkBanner" hidden>
+    <div><b>Promemoria backup</b><br><span id="bkText"></span></div>
+    <div class="bkbtns">
+      <button class="btn ghost" id="bkLater">Più tardi</button>
+      <button class="btn gpl" id="bkSave">Salva backup</button>
+    </div>
+  </section>
 
   <section class="cards">
     <div class="card gpl" id="cardGpl"></div>
@@ -136,6 +148,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <dialog id="menuDlg"><div class="sheet menu">
   <h2>Dati</h2>
   <button class="btn ghost" id="expJson">⬇︎ Salva backup (JSON)</button>
+  <p class="hint" id="bkInfo" style="margin:-4px 0 12px 4px"></p>
   <button class="btn ghost" id="expCsv">⬇︎ Esporta per Excel (CSV)</button>
   <button class="btn ghost" id="impBtn">⬆︎ Importa backup o CSV dell'app precedente</button>
   <button class="btn danger" id="wipeBtn">Cancella tutti i dati</button>
@@ -145,7 +158,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
 <div class="toast" id="toast"></div>
 
-<script src="logic.js?v=4"></script>
+<script src="logic.js?v=5"></script>
 <script>
 'use strict';
 const KEY = 'consumiGpl.v1';
@@ -384,8 +397,33 @@ function download(name, content, type) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 const stamp = () => new Date().toISOString().slice(0, 10);
-$('#expJson').onclick = () => download(`consumi-gpl-backup-${stamp()}.json`,
-  JSON.stringify({ app: 'consumi-gpl', version: 1, records }, null, 1), 'application/json');
+function saveBackup() {
+  download(`consumi-gpl-backup-${stamp()}.json`,
+    JSON.stringify({ app: 'consumi-gpl', version: 1, records }, null, 1), 'application/json');
+  setBk({ last: new Date().toISOString(), snooze: null });
+  checkBackup();
+}
+$('#expJson').onclick = () => { saveBackup(); menu.close(); toast('Backup salvato nei Download'); };
+
+/* ---------- Promemoria backup mensile ---------- */
+const BK_KEY = 'consumiGpl.backup', BK_GIORNI = 30, BK_RINVIO = 3;
+function getBk() { try { return JSON.parse(localStorage.getItem(BK_KEY)) || {}; } catch { return {}; } }
+function setBk(v) { try { localStorage.setItem(BK_KEY, JSON.stringify(v)); } catch {} }
+const giorniDa = iso => iso ? Math.floor((Date.now() - new Date(iso)) / 864e5) : null;
+function checkBackup() {
+  const bk = getBk(), el = $('#bkBanner');
+  const gg = giorniDa(bk.last);
+  const dovuto = records.length > 0 && (gg == null || gg >= BK_GIORNI) && !(bk.snooze && new Date(bk.snooze) > new Date());
+  el.hidden = !dovuto;
+  if (dovuto) $('#bkText').textContent = gg == null ? 'Non hai ancora salvato un backup dei dati.'
+    : `L'ultimo backup è di ${gg} giorni fa.`;
+  $('#bkInfo').textContent = bk.last ? `Ultimo backup: ${fmtDate(bk.last)}` : 'Nessun backup salvato';
+}
+$('#bkSave').onclick = () => { saveBackup(); toast('Backup salvato nei Download'); };
+$('#bkLater').onclick = () => {
+  const d = new Date(); d.setDate(d.getDate() + BK_RINVIO);
+  setBk({ ...getBk(), snooze: d.toISOString() }); checkBackup();
+};
 $('#expCsv').onclick = () => download(`consumi-gpl-${stamp()}.csv`, Logic.toExcelCsv(records), 'text/csv');
 $('#impBtn').onclick = () => $('#impFile').click();
 $('#impFile').onchange = async e => {
@@ -411,6 +449,8 @@ $('#wipeBtn').onclick = () => {
 };
 
 render();
+checkBackup();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBackup(); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
