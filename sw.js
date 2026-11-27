@@ -1,6 +1,6 @@
 // Cache per l'uso offline. Aumentare VERSION a ogni aggiornamento dei file.
-const VERSION = 'consumi-gpl-v6';
-const FILES = ['./', 'index.html', 'logic.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'consumi-gpl-v7';
+const FILES = ['./', 'index.html', 'logic.js', 'manifest.webmanifest', 'icon-v2-192.png', 'icon-v2-512.png'];
 self.addEventListener('install', e => {
   // cache:'reload' = scarica sempre dal server, mai copie vecchie del browser
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
