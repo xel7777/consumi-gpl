@@ -1,5 +1,5 @@
 // Cache per l'uso offline. Aumentare VERSION a ogni aggiornamento dei file.
-const VERSION = 'consumi-gpl-v2';
+const VERSION = 'consumi-gpl-v3';
 const FILES = ['./', 'index.html', 'logic.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

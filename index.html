@@ -81,6 +81,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   padding:10px 16px;border-radius:12px;font-size:.92rem;opacity:0;transition:opacity .2s;pointer-events:none;
   max-width:calc(100% - 32px)}
 .toast.show{opacity:1}
+.link{background:none;border:0;padding:8px 0 0;color:var(--benz);font-weight:600;font-size:.85rem;cursor:pointer;text-decoration:underline}
+.dot.reset{background:transparent;border:2px solid var(--benz)}
 .foot{font-size:.78rem;color:var(--muted);margin-top:14px;text-align:center}
 </style>
 </head>
@@ -118,6 +120,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <label class="check"><input type="checkbox" name="finito"> Il GPL è finito prima del rifornimento</label>
     <label class="field" id="parzField" hidden><span>Km del parziale quando è finito il GPL</span>
       <input name="parziale" inputmode="numeric" autocomplete="off"></label>
+  </div>
+  <div id="benzExtra">
+    <label class="check"><input type="checkbox" name="missed"> Ci sono rifornimenti di benzina non registrati prima di questo</label>
   </div>
   <div class="preview" id="preview"></div>
   <div class="err" id="err"></div>
@@ -186,8 +191,10 @@ function render() {
     <div class="big">${b.media ? nf(b.media) : '—'} <small>km/l</small></div>
     <div class="hint">${b.media ? 'media sui km a benzina' : b.nRifornimenti < 2 ? 'servono 2 rifornimenti' : 'servono più km a benzina'}</div>
     <div class="kv">A benzina <b>${ni(b.kmDaUltimo)} km</b></div>
-    <div class="hint" style="margin-top:0">dall'ultimo rifornimento${b.litriStimatiDaUltimo ? ` · ≈ ${nf(b.litriStimatiDaUltimo, 1)} l usati` : ''}</div>
-    <div class="kv">Mese <b>${nf(b.spesaMese)} €</b></div>`;
+    <div class="hint" style="margin-top:0">${b.daAzzeramento ? "dall'azzeramento" : "dall'ultimo rifornimento"}${b.litriStimatiDaUltimo ? ` · ≈ ${nf(b.litriStimatiDaUltimo, 1)} l usati` : ''}</div>
+    <div class="kv">Mese <b>${nf(b.spesaMese)} €</b></div>
+    ${b.kmDaUltimo > 0 ? `<button class="link" id="resetBtn">Azzera km a benzina</button>` : ''}`;
+  const rb = $('#resetBtn'); if (rb) rb.onclick = () => resetBenz(b.kmDaUltimo);
 
   const rows = R.rows.slice().reverse();
   const shown = showAll ? rows : rows.slice(0, 25);
@@ -213,19 +220,36 @@ function rowHtml(r) {
   } else if (r.type === 'benzina') {
     right = r.mediaBenz ? `<div class="main">${nf(r.mediaBenz)}</div><div class="sub">km/l media</div>`
       : `<div class="sub">${r.kmBenzPrima != null ? ni(r.kmBenzPrima) + ' km benz.' : 'inizio'}</div>`;
+    if (r.missed) sub += `<span class="tag">nuovo punto di partenza</span>`;
+  } else if (r.type === 'reset') {
+    sub = r.kmBenzScartati ? `${ni(r.kmBenzScartati)} km a benzina non conteggiati` : 'conteggio benzina ripartito da zero';
+    right = `<div class="sub">tocca per<br>annullare</div>`;
   } else {
     sub = `${ni(r.km)} km · ${nf(r.liters, 0)} l · ${nf(r.total, 0)} €`;
     right = `<div class="sub">storico</div>`;
   }
-  const title = r.type === 'gpl' ? 'GPL' : r.type === 'benzina' ? 'Benzina' : 'Storico precedente';
+  const title = { gpl: 'GPL', benzina: 'Benzina', reset: 'Azzeramento benzina', storico: 'Storico precedente' }[r.type];
   return `<div class="row" data-id="${r.id}"><span class="dot ${r.type}"></span>
     <div><div class="main">${title} <span class="sub">${fmtDate(r.date)}</span></div><div class="sub">${sub}</div></div>
     <div class="right">${right}</div></div>`;
 }
 
 $('#list').addEventListener('click', e => {
-  const row = e.target.closest('.row'); if (row) openForm(null, records.find(r => r.id === row.dataset.id));
+  const row = e.target.closest('.row'); if (!row) return;
+  const rec = records.find(r => r.id === row.dataset.id);
+  if (rec.type === 'reset') {
+    if (confirm('Annullare questo azzeramento? I km a benzina tornano a essere conteggiati.')) {
+      records = records.filter(r => r.id !== rec.id); save(); render(); toast('Azzeramento annullato');
+    }
+  } else openForm(null, rec);
 });
+
+function resetBenz(km) {
+  if (!confirm(`Azzerare i km a benzina?\n\nI ${ni(km)} km attuali non verranno usati nella media: il conteggio riparte da adesso.`)) return;
+  const R = Logic.compute(records);
+  records.push({ id: uid(), type: 'reset', date: nowLocal(), km: R.lastKm || 0, price: 0, total: 0, liters: 0, kmBenz: 0 });
+  save(); render(); toast('Km a benzina azzerati');
+}
 document.querySelectorAll('[data-new]').forEach(b => b.onclick = () => openForm(b.dataset.new));
 
 /* ---------- Modulo rifornimento ---------- */
@@ -246,11 +270,12 @@ function openForm(type, rec) {
   const isGpl = formType === 'gpl';
   $('#formTitle').textContent = (rec ? 'Modifica ' : 'Nuovo rifornimento ') + (isGpl ? 'GPL' : formType === 'benzina' ? 'benzina' : '— storico');
   $('#gplExtra').hidden = !isGpl;
+  $('#benzExtra').hidden = formType !== 'benzina';
   $('#saveBtn').className = 'btn ' + (isGpl ? 'gpl' : 'benz');
   $('#delBtn').hidden = !rec;
   const f = form.elements;
   if (rec) {
-    f.date.value = rec.date; f.km.value = rec.km;
+    f.date.value = rec.date; f.km.value = rec.km; f.missed.checked = !!rec.missed;
     f.price.value = String(Logic.round(rec.price, 3)).replace('.', ',');
     f.total.value = String(Logic.round(rec.total, 2)).replace('.', ',');
     if (isGpl && rec.kmBenz > 0) {
@@ -333,6 +358,7 @@ form.addEventListener('submit', e => {
     id: editing ? editing.id : uid(), type: formType, date: d.date, km: d.km,
     price: d.price, total: d.total, liters: d.liters,
     kmBenz: formType === 'gpl' ? Math.max(0, d.kmBenz) : 0, kmBenzStorici: d.kmBenzStorici,
+    missed: formType === 'benzina' && form.elements.missed.checked,
   };
   if (editing) records = records.map(r => r.id === editing.id ? rec : r); else records.push(rec);
   save(); dlg.close(); render();

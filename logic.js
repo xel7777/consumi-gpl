@@ -1,5 +1,5 @@
 /* Logica di calcolo GPL / Benzina — nessuna dipendenza dall'interfaccia.
-   Record: { id, date:'YYYY-MM-DDTHH:mm', type:'gpl'|'benzina'|'storico',
+   Record: { id, date:'YYYY-MM-DDTHH:mm', type:'gpl'|'benzina'|'storico'|'reset', missed?,
              km, price, total, liters, kmBenz, kmBenzStorici } */
 (function (root) {
   'use strict';
@@ -32,28 +32,34 @@
 
     // ---- Benzina (metodo cumulativo su rifornimenti parziali) ----
     // I km a benzina di un tratto GPL vengono attribuiti alla data del rifornimento GPL che lo chiude.
-    const petrol = rows.filter(r => r.type === 'benzina');
+    // Eventi benzina: rifornimenti e azzeramenti ('reset'). Un tratto conta nella media solo se va
+    // da un rifornimento registrato al successivo, senza rifornimenti mancanti in mezzo.
+    const petrolEv = rows.filter(r => r.type === 'benzina' || r.type === 'reset');
+    const petrol = petrolEv.filter(r => r.type === 'benzina');
     const gplRows = rows.filter(r => r.type === 'gpl');
     const kmBenzBetween = (fromDate, toDate) => gplRows
       .filter(g => (fromDate == null || g.date > fromDate) && (toDate == null || g.date <= toDate))
       .reduce((s, g) => s + (g.kmBenz || 0), 0);
 
-    let cumKm = 0, cumLiters = 0;
-    petrol.forEach((p, i) => {
-      if (i === 0) { p.kmBenzPrima = null; p.mediaBenz = null; p.primoBenz = true; }
-      else {
-        p.kmBenzPrima = kmBenzBetween(petrol[i - 1].date, p.date);
+    let cumKm = 0, cumLiters = 0, mediaBenz = null;
+    petrolEv.forEach((p, i) => {
+      const prev = petrolEv[i - 1];
+      if (p.type === 'reset') { p.kmBenzScartati = prev ? kmBenzBetween(prev.date, p.date) : null; return; }
+      const valid = prev && prev.type === 'benzina' && !p.missed;
+      p.kmBenzPrima = valid ? kmBenzBetween(prev.date, p.date) : null;
+      if (valid) {
         cumKm += p.kmBenzPrima;
-        cumLiters += petrol[i - 1].liters; // la benzina dell'ultimo rifornimento non è ancora consumata
-        p.mediaBenz = cumKm >= MIN_KM_MEDIA_BENZ && cumLiters > 0 ? cumKm / cumLiters : null;
+        cumLiters += prev.liters; // la benzina dell'ultimo rifornimento non è ancora consumata
       }
+      p.mediaBenz = cumKm >= MIN_KM_MEDIA_BENZ && cumLiters > 0 ? cumKm / cumLiters : null;
+      mediaBenz = p.mediaBenz;
     });
+    const lastEv = petrolEv[petrolEv.length - 1];
     const lastP = petrol[petrol.length - 1];
-    const mediaBenz = lastP ? lastP.mediaBenz : null;
     // litri di benzina stimati per ogni tratto GPL con km a benzina
     for (const g of gplRows) if (g.kmBenz > 0 && mediaBenz) g.litriBenzStimati = g.kmBenz / mediaBenz;
 
-    const kmBenzDaUltimo = lastP ? kmBenzBetween(lastP.date, null) : kmBenzBetween(null, null);
+    const kmBenzDaUltimo = lastEv ? kmBenzBetween(lastEv.date, null) : kmBenzBetween(null, null);
 
     // ---- Riepiloghi ----
     const withKml = gplRows.filter(g => g.kml != null);
@@ -80,6 +86,7 @@
         kmDaUltimo: kmBenzDaUltimo,
         litriStimatiDaUltimo: mediaBenz ? kmBenzDaUltimo / mediaBenz : null,
         ultimoRec: lastP || null,
+        daAzzeramento: !!lastEv && lastEv.type === 'reset',
         nRifornimenti: petrol.length,
         kmTot: gplRows.reduce((s, g) => s + (g.kmBenz || 0), 0),
         kmStorici: gplRows.reduce((s, g) => s + (g.kmBenzStorici || 0), 0),
