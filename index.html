@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Consumi GPL</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f4f6f5; --card:#fff; --text:#16201d; --muted:#5d6b66; --line:#e2e8e5;
+  --gpl:#0f766e; --gpl-soft:#e3f3f0; --benz:#b45309; --benz-soft:#fcefdc;
+  --danger:#b42318; --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e1412; --card:#172120; --text:#e8efec; --muted:#93a39d; --line:#26332f;
+    --gpl:#2dd4bf; --gpl-soft:#11302c; --benz:#f59e0b; --benz-soft:#33240c; --danger:#f97066; }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding:12px 16px calc(32px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 0 12px}
+header h1{font-size:1.25rem;margin:0}
+.iconbtn{background:none;border:0;color:var(--text);font-size:1.5rem;padding:6px 10px;border-radius:10px;cursor:pointer}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border-radius:var(--radius);padding:14px;border:1px solid var(--line)}
+.card h2{margin:0 0 6px;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
+.card.gpl h2{color:var(--gpl)} .card.benz h2{color:var(--benz)}
+.big{font-size:2rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.big small{font-size:.95rem;font-weight:500;color:var(--muted)}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;color:var(--muted);margin-top:4px}
+.kv b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hint{font-size:.8rem;color:var(--muted);margin-top:4px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 20px}
+.btn{border:0;border-radius:14px;padding:16px 10px;font-size:1.05rem;font-weight:700;cursor:pointer;color:#fff}
+.btn.gpl{background:var(--gpl)} .btn.benz{background:var(--benz)}
+@media (prefers-color-scheme: dark){ .btn.gpl,.btn.benz{color:#0e1412} }
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line);font-weight:600}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger);font-weight:600}
+h3{font-size:.95rem;margin:0 0 8px;color:var(--muted);font-weight:600}
+.list{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:11px 14px;
+  border-top:1px solid var(--line);cursor:pointer}
+.row:first-child{border-top:0}
+.dot{width:10px;height:10px;border-radius:50%}
+.dot.gpl{background:var(--gpl)} .dot.benzina{background:var(--benz)} .dot.storico{background:var(--muted)}
+.row .main{font-weight:600;font-size:.95rem}
+.row .sub{font-size:.8rem;color:var(--muted)}
+.row .right{text-align:right;font-variant-numeric:tabular-nums}
+.row .right .main{font-size:1rem}
+.tag{display:inline-block;background:var(--benz-soft);color:var(--benz);font-size:.72rem;font-weight:600;
+  border-radius:6px;padding:1px 6px;margin-left:4px}
+.more{display:block;width:100%;padding:12px;background:none;border:0;border-top:1px solid var(--line);
+  color:var(--gpl);font-weight:600;cursor:pointer;font-size:.95rem}
+.empty{padding:24px 16px;text-align:center;color:var(--muted)}
+/* foglio modulo */
+dialog{border:0;padding:0;width:100%;max-width:560px;margin:auto auto 0;border-radius:20px 20px 0 0;
+  background:var(--card);color:var(--text);max-height:92vh}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.sheet{padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 14px;font-size:1.15rem}
+.field{display:block;margin-bottom:12px}
+.field span{display:block;font-size:.82rem;color:var(--muted);margin-bottom:4px}
+.field input{width:100%;font-size:1.1rem;padding:12px;border-radius:12px;border:1px solid var(--line);
+  background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums}
+.field input:focus{outline:2px solid var(--gpl);border-color:transparent}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;gap:10px;align-items:center;padding:12px;border-radius:12px;background:var(--benz-soft);
+  margin-bottom:12px;cursor:pointer;font-size:.95rem}
+.check input{width:22px;height:22px;accent-color:var(--benz)}
+.preview{background:var(--bg);border-radius:12px;padding:12px;margin-bottom:14px;font-size:.92rem}
+.preview .kv{font-size:.92rem}
+.err{color:var(--danger);font-size:.88rem;margin:-4px 0 10px;min-height:1px}
+.sheet .btns{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.menu .btn{width:100%;margin-bottom:10px;text-align:left;padding:14px 16px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);
+  padding:10px 16px;border-radius:12px;font-size:.92rem;opacity:0;transition:opacity .2s;pointer-events:none;
+  max-width:calc(100% - 32px)}
+.toast.show{opacity:1}
+.foot{font-size:.78rem;color:var(--muted);margin-top:14px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Consumi GPL</h1>
+    <button class="iconbtn" id="menuBtn" aria-label="Menu">⋮</button>
+  </header>
+
+  <section class="cards">
+    <div class="card gpl" id="cardGpl"></div>
+    <div class="card benz" id="cardBenz"></div>
+  </section>
+
+  <section class="actions">
+    <button class="btn gpl" data-new="gpl">+ GPL</button>
+    <button class="btn benz" data-new="benzina">+ Benzina</button>
+  </section>
+
+  <h3>Rifornimenti</h3>
+  <section class="list" id="list"></section>
+  <p class="foot" id="foot"></p>
+</main>
+
+<dialog id="formDlg"><form class="sheet" id="form" method="dialog" novalidate>
+  <h2 id="formTitle"></h2>
+  <label class="field"><span>Data</span><input type="datetime-local" name="date" required></label>
+  <label class="field"><span>Km totali (contachilometri)</span><input name="km" inputmode="numeric" autocomplete="off"></label>
+  <div class="grid2">
+    <label class="field"><span>Prezzo €/litro</span><input name="price" inputmode="decimal" autocomplete="off"></label>
+    <label class="field"><span>Totale €</span><input name="total" inputmode="decimal" autocomplete="off"></label>
+  </div>
+  <div id="gplExtra">
+    <label class="check"><input type="checkbox" name="finito"> Il GPL è finito prima del rifornimento</label>
+    <label class="field" id="parzField" hidden><span>Km del parziale quando è finito il GPL</span>
+      <input name="parziale" inputmode="numeric" autocomplete="off"></label>
+  </div>
+  <div class="preview" id="preview"></div>
+  <div class="err" id="err"></div>
+  <div class="btns">
+    <button type="button" class="btn ghost" id="cancelBtn">Annulla</button>
+    <button type="submit" class="btn gpl" id="saveBtn">Salva</button>
+  </div>
+  <button type="button" class="btn danger" id="delBtn" style="width:100%;margin-top:10px" hidden>Elimina rifornimento</button>
+</form></dialog>
+
+<dialog id="menuDlg"><div class="sheet menu">
+  <h2>Dati</h2>
+  <button class="btn ghost" id="expJson">⬇︎ Salva backup (JSON)</button>
+  <button class="btn ghost" id="expCsv">⬇︎ Esporta per Excel (CSV)</button>
+  <button class="btn ghost" id="impBtn">⬆︎ Importa backup o CSV dell'app precedente</button>
+  <button class="btn danger" id="wipeBtn">Cancella tutti i dati</button>
+  <button class="btn ghost" id="menuClose" style="text-align:center">Chiudi</button>
+  <input type="file" id="impFile" accept=".csv,.json,text/csv,application/json" hidden>
+</div></dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="logic.js"></script>
+<script>
+'use strict';
+const KEY = 'consumiGpl.v1';
+const $ = s => document.querySelector(s);
+const nf = (v, d = 2) => v == null || !isFinite(v) ? '—' :
+  v.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+const ni = v => v == null || !isFinite(v) ? '—' : Math.round(v).toLocaleString('it-IT');
+const parseNum = s => { const v = parseFloat(String(s ?? '').trim().replace(/\s/g, '').replace(',', '.')); return isFinite(v) ? v : null; };
+const fmtDate = d => { const [y, m, dd] = d.slice(0, 10).split('-'); return `${dd}/${m}/${y}`; };
+const nowLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+let records = load();
+let showAll = false;
+
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(records)); }
+  catch { toast('Impossibile salvare sul telefono'); }
+}
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ---------- Home ---------- */
+function render() {
+  const R = Logic.compute(records);
+  const g = R.gpl, b = R.benz;
+
+  $('#cardGpl').innerHTML = `
+    <h2>GPL</h2>
+    <div class="big">${nf(g.ultimo)} <small>km/l</small></div>
+    <div class="hint">ultimo pieno</div>
+    <div class="kv">Media <b>${nf(g.media)} km/l</b></div>
+    <div class="kv">Costo <b>${g.euroKm ? nf(g.euroKm * 100) + ' €/100km' : '—'}</b></div>
+    <div class="kv">Mese <b>${nf(g.spesaMese)} €</b></div>`;
+
+  $('#cardBenz').innerHTML = `
+    <h2>Benzina</h2>
+    <div class="big">${b.media ? nf(b.media) : '—'} <small>km/l</small></div>
+    <div class="hint">${b.media ? 'media sui km a benzina' : b.nRifornimenti < 2 ? 'servono 2 rifornimenti' : 'servono più km a benzina'}</div>
+    <div class="kv">A benzina <b>${ni(b.kmDaUltimo)} km</b></div>
+    <div class="hint" style="margin-top:0">dall'ultimo rifornimento${b.litriStimatiDaUltimo ? ` · ≈ ${nf(b.litriStimatiDaUltimo, 1)} l usati` : ''}</div>
+    <div class="kv">Mese <b>${nf(b.spesaMese)} €</b></div>`;
+
+  const rows = R.rows.slice().reverse();
+  const shown = showAll ? rows : rows.slice(0, 25);
+  $('#list').innerHTML = rows.length ? shown.map(rowHtml).join('') +
+    (rows.length > shown.length ? `<button class="more" id="moreBtn">Mostra tutti (${rows.length})</button>` : '')
+    : `<div class="empty">Nessun rifornimento.<br>Tocca <b>+ GPL</b> per iniziare, oppure importa lo storico dal menu ⋮</div>`;
+  const mb = $('#moreBtn'); if (mb) mb.onclick = () => { showAll = true; render(); };
+
+  const parts = [];
+  if (R.storico) parts.push(`Storico precedente: ${ni(R.storico.km)} km · ${nf(R.storico.litri, 0)} l GPL · ${nf(R.storico.kml)} km/l`);
+  if (b.kmStorici) parts.push(`Km a benzina storici (non usati nella media): ${ni(b.kmStorici)}`);
+  if (g.km) parts.push(`Totale app: ${ni(g.km)} km a GPL · ${ni(b.kmTot)} km a benzina · ${nf(g.spesa + b.spesa, 0)} € spesi`);
+  $('#foot').innerHTML = parts.join('<br>');
+}
+
+function rowHtml(r) {
+  let right = '', sub = `${ni(r.km)} km · ${nf(r.total)} € · ${nf(r.liters)} l`;
+  if (r.type === 'gpl') {
+    right = r.kml != null ? `<div class="main">${nf(r.kml)}</div><div class="sub">km/l</div>` : `<div class="sub">inizio</div>`;
+    if (r.kmGpl != null) sub = `${ni(r.kmGpl)} km GPL · ${nf(r.total)} € · ${nf(r.liters)} l`;
+    if (r.kmBenz > 0) sub += `<span class="tag">+${ni(r.kmBenz)} km benz.</span>`;
+    if (r.kmBenzStorici > 0) sub += `<span class="tag">${ni(r.kmBenzStorici)} km benz. storici</span>`;
+  } else if (r.type === 'benzina') {
+    right = r.mediaBenz ? `<div class="main">${nf(r.mediaBenz)}</div><div class="sub">km/l media</div>`
+      : `<div class="sub">${r.kmBenzPrima != null ? ni(r.kmBenzPrima) + ' km benz.' : 'inizio'}</div>`;
+  } else {
+    sub = `${ni(r.km)} km · ${nf(r.liters, 0)} l · ${nf(r.total, 0)} €`;
+    right = `<div class="sub">storico</div>`;
+  }
+  const title = r.type === 'gpl' ? 'GPL' : r.type === 'benzina' ? 'Benzina' : 'Storico precedente';
+  return `<div class="row" data-id="${r.id}"><span class="dot ${r.type}"></span>
+    <div><div class="main">${title} <span class="sub">${fmtDate(r.date)}</span></div><div class="sub">${sub}</div></div>
+    <div class="right">${right}</div></div>`;
+}
+
+$('#list').addEventListener('click', e => {
+  const row = e.target.closest('.row'); if (row) openForm(null, records.find(r => r.id === row.dataset.id));
+});
+document.querySelectorAll('[data-new]').forEach(b => b.onclick = () => openForm(b.dataset.new));
+
+/* ---------- Modulo rifornimento ---------- */
+const form = $('#form'), dlg = $('#formDlg');
+let editing = null, formType = 'gpl';
+
+function lastOf(type, excludeId) {
+  return Logic.sortRecords(records).filter(r => r.type === type && r.id !== excludeId).pop();
+}
+function prevAnchor(dateStr, excludeId) { // rifornimento GPL/storico precedente alla data
+  return Logic.sortRecords(records).filter(r => (r.type === 'gpl' || r.type === 'storico') && r.id !== excludeId && r.date < dateStr).pop();
+}
+
+function openForm(type, rec) {
+  editing = rec || null;
+  formType = rec ? rec.type : type;
+  form.reset();
+  const isGpl = formType === 'gpl';
+  $('#formTitle').textContent = (rec ? 'Modifica ' : 'Nuovo rifornimento ') + (isGpl ? 'GPL' : formType === 'benzina' ? 'benzina' : '— storico');
+  $('#gplExtra').hidden = !isGpl;
+  $('#saveBtn').className = 'btn ' + (isGpl ? 'gpl' : 'benz');
+  $('#delBtn').hidden = !rec;
+  const f = form.elements;
+  if (rec) {
+    f.date.value = rec.date; f.km.value = rec.km;
+    f.price.value = String(Logic.round(rec.price, 3)).replace('.', ',');
+    f.total.value = String(Logic.round(rec.total, 2)).replace('.', ',');
+    if (isGpl && rec.kmBenz > 0) {
+      const a = prevAnchor(rec.date, rec.id);
+      f.finito.checked = true;
+      f.parziale.value = a ? rec.km - a.km - rec.kmBenz - (rec.kmBenzStorici || 0) : '';
+    }
+  } else {
+    f.date.value = nowLocal();
+    const last = lastOf(formType);
+    if (last && last.price) f.price.value = String(Logic.round(last.price, 3)).replace('.', ',');
+    const R = Logic.compute(records);
+    if (R.lastKm) f.km.placeholder = 'ultimo: ' + ni(R.lastKm);
+  }
+  $('#parzField').hidden = !f.finito.checked;
+  update();
+  dlg.showModal();
+  if (!rec) setTimeout(() => f.km.focus(), 50);
+}
+
+function readForm() {
+  const f = form.elements;
+  const d = {
+    date: f.date.value, km: parseNum(f.km.value), price: parseNum(f.price.value), total: parseNum(f.total.value),
+    finito: formType === 'gpl' && f.finito.checked, parziale: parseNum(f.parziale.value),
+  };
+  d.liters = d.price && d.total ? d.total / d.price : null;
+  const a = formType === 'gpl' && d.date ? prevAnchor(d.date, editing && editing.id) : null;
+  d.kmTratto = a && d.km != null ? d.km - a.km : null;
+  d.kmBenzStorici = editing ? (editing.kmBenzStorici || 0) : 0;
+  d.kmBenz = d.finito && d.kmTratto != null && d.parziale != null ? d.kmTratto - d.parziale - d.kmBenzStorici : 0;
+  d.kmGpl = d.kmTratto != null ? d.kmTratto - d.kmBenz - d.kmBenzStorici : null;
+  return d;
+}
+
+function validate(d) {
+  if (!d.date) return 'Inserisci la data';
+  if (d.km == null || d.km <= 0) return 'Inserisci i km totali';
+  if (!d.price || d.price <= 0) return 'Inserisci il prezzo al litro';
+  if (!d.total || d.total <= 0) return 'Inserisci il totale speso';
+  if (d.kmTratto != null && d.kmTratto < 0) return 'I km sono inferiori al rifornimento GPL precedente';
+  if (d.finito) {
+    if (d.parziale == null) return 'Inserisci i km del parziale quando è finito il GPL';
+    if (d.kmTratto != null && d.parziale > d.kmTratto) return `Il parziale non può superare i km del tratto (${ni(d.kmTratto)})`;
+  }
+  return '';
+}
+
+function update() {
+  const d = readForm();
+  const lines = [`<div class="kv">Litri immessi <b>${d.liters ? nf(d.liters) + ' l' : '—'}</b></div>`];
+  if (formType === 'gpl') {
+    if (d.kmTratto == null) lines.push(`<div class="hint">Primo rifornimento GPL: fa da punto di partenza.</div>`);
+    else {
+      lines.push(`<div class="kv">Km dall'ultimo GPL <b>${ni(d.kmTratto)} km</b></div>`);
+      if (d.finito) lines.push(`<div class="kv">di cui a GPL / benzina <b>${ni(d.kmGpl)} / ${ni(d.kmBenz)} km</b></div>`);
+      lines.push(`<div class="kv">Consumo GPL <b>${d.liters && d.kmGpl > 0 ? nf(d.kmGpl / d.liters) + ' km/l' : '—'}</b></div>`);
+    }
+  } else if (formType === 'benzina') {
+    const R = Logic.compute(records);
+    if (!editing) lines.push(`<div class="kv">Km a benzina dall'ultimo rifornimento <b>${ni(R.benz.kmDaUltimo)} km</b></div>`);
+  }
+  $('#preview').innerHTML = lines.join('');
+  $('#err').textContent = '';
+}
+
+form.addEventListener('input', e => {
+  if (e.target.name === 'finito') {
+    $('#parzField').hidden = !e.target.checked;
+    if (e.target.checked) setTimeout(() => form.elements.parziale.focus(), 30);
+  }
+  update();
+});
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const d = readForm(), err = validate(d);
+  if (err) { $('#err').textContent = err; return; }
+  const rec = {
+    id: editing ? editing.id : uid(), type: formType, date: d.date, km: d.km,
+    price: d.price, total: d.total, liters: d.liters,
+    kmBenz: formType === 'gpl' ? Math.max(0, d.kmBenz) : 0, kmBenzStorici: d.kmBenzStorici,
+  };
+  if (editing) records = records.map(r => r.id === editing.id ? rec : r); else records.push(rec);
+  save(); dlg.close(); render();
+  toast(editing ? 'Rifornimento aggiornato' : 'Rifornimento salvato');
+});
+$('#cancelBtn').onclick = () => dlg.close();
+$('#delBtn').onclick = () => {
+  if (!editing || !confirm('Eliminare questo rifornimento?')) return;
+  records = records.filter(r => r.id !== editing.id); save(); dlg.close(); render(); toast('Rifornimento eliminato');
+};
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
+/* ---------- Menu dati ---------- */
+const menu = $('#menuDlg');
+$('#menuBtn').onclick = () => menu.showModal();
+$('#menuClose').onclick = () => menu.close();
+menu.addEventListener('click', e => { if (e.target === menu) menu.close(); });
+
+function download(name, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+const stamp = () => new Date().toISOString().slice(0, 10);
+$('#expJson').onclick = () => download(`consumi-gpl-backup-${stamp()}.json`,
+  JSON.stringify({ app: 'consumi-gpl', version: 1, records }, null, 1), 'application/json');
+$('#expCsv').onclick = () => download(`consumi-gpl-${stamp()}.csv`, Logic.toExcelCsv(records), 'text/csv');
+$('#impBtn').onclick = () => $('#impFile').click();
+$('#impFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  try {
+    const text = await file.text();
+    let incoming;
+    if (text.trim().startsWith('{')) {
+      const j = JSON.parse(text);
+      if (!Array.isArray(j.records)) throw new Error('Backup non valido');
+      incoming = j.records;
+    } else incoming = Logic.importOldCsv(text);
+    const m = Logic.merge(records, incoming);
+    records = m.records; save(); render(); menu.close();
+    toast(`Importati ${m.added} rifornimenti` + (m.skipped ? ` (${m.skipped} già presenti)` : ''));
+  } catch (err) { alert('Importazione non riuscita: ' + err.message); }
+};
+$('#wipeBtn').onclick = () => {
+  if (!records.length) return toast('Nessun dato da cancellare');
+  if (!confirm(`Cancellare tutti i ${records.length} rifornimenti? Non si può annullare: salva prima un backup.`)) return;
+  records = []; save(); render(); menu.close(); toast('Dati cancellati');
+};
+
+render();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
